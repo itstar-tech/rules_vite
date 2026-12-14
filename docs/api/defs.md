@@ -16,7 +16,7 @@ The default `node_modules` label follows the standard rules_js convention
 ## node_cli
 
 <pre>
-load("@rules_vite//:defs.bzl", "node_cli")
+load("@itstar_rules_vite//:defs.bzl", "node_cli")
 
 node_cli(<a href="#node_cli-name">name</a>, <a href="#node_cli-package">package</a>, <a href="#node_cli-entry">entry</a>, <a href="#node_cli-cli_args">cli_args</a>, <a href="#node_cli-env">env</a>, <a href="#node_cli-tags">tags</a>, <a href="#node_cli-visibility">visibility</a>, <a href="#node_cli-kwargs">**kwargs</a>)
 </pre>
@@ -43,7 +43,7 @@ Exposes a node CLI package as a hermetic `bazel run` executable.
 ## vite_build
 
 <pre>
-load("@rules_vite//:defs.bzl", "vite_build")
+load("@itstar_rules_vite//:defs.bzl", "vite_build")
 
 vite_build(<a href="#vite_build-name">name</a>, <a href="#vite_build-srcs">srcs</a>, <a href="#vite_build-config">config</a>, <a href="#vite_build-out_dir">out_dir</a>, <a href="#vite_build-args">args</a>, <a href="#vite_build-env">env</a>, <a href="#vite_build-data">data</a>, <a href="#vite_build-deps">deps</a>, <a href="#vite_build-injected_srcs">injected_srcs</a>, <a href="#vite_build-inject_dir">inject_dir</a>,
            <a href="#vite_build-inject_strip">inject_strip</a>, <a href="#vite_build-node_modules">node_modules</a>, <a href="#vite_build-vite">vite</a>, <a href="#vite_build-vite_entry">vite_entry</a>, <a href="#vite_build-visibility">visibility</a>, <a href="#vite_build-kwargs">**kwargs</a>)
@@ -85,7 +85,7 @@ TreeArtifact).
 ## vite_run
 
 <pre>
-load("@rules_vite//:defs.bzl", "vite_run")
+load("@itstar_rules_vite//:defs.bzl", "vite_run")
 
 vite_run(<a href="#vite_run-name">name</a>, <a href="#vite_run-args">args</a>, <a href="#vite_run-inject_dir">inject_dir</a>, <a href="#vite_run-shared_dir">shared_dir</a>, <a href="#vite_run-shared_srcs">shared_srcs</a>, <a href="#vite_run-env">env</a>, <a href="#vite_run-deps">deps</a>, <a href="#vite_run-node_modules">node_modules</a>, <a href="#vite_run-vite_entry">vite_entry</a>, <a href="#vite_run-tags">tags</a>,
          <a href="#vite_run-visibility">visibility</a>, <a href="#vite_run-kwargs">**kwargs</a>)
@@ -127,7 +127,7 @@ changes do not - that is what HMR is for.
 ## vitest_test
 
 <pre>
-load("@rules_vite//:defs.bzl", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "vitest_test")
 
 vitest_test(<a href="#vitest_test-name">name</a>, <a href="#vitest_test-srcs">srcs</a>, <a href="#vitest_test-config">config</a>, <a href="#vitest_test-args">args</a>, <a href="#vitest_test-deps">deps</a>, <a href="#vitest_test-injected_srcs">injected_srcs</a>, <a href="#vitest_test-inject_dir">inject_dir</a>, <a href="#vitest_test-inject_strip">inject_strip</a>, <a href="#vitest_test-node_modules">node_modules</a>,
             <a href="#vitest_test-vitest_entry">vitest_entry</a>, <a href="#vitest_test-tags">tags</a>, <a href="#vitest_test-visibility">visibility</a>, <a href="#vitest_test-kwargs">**kwargs</a>)

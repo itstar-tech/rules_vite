@@ -15,6 +15,6 @@ cat << EOF
 Add to your \`MODULE.bazel\` file:
 
 \`\`\`starlark
-bazel_dep(name = "rules_vite", version = "${VERSION}")
+bazel_dep(name = "itstar_rules_vite", version = "${VERSION}")
 \`\`\`
 EOF

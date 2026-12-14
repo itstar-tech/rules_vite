@@ -9,7 +9,7 @@ Docs:
 
 ## Key facts for coding agents
 
-- Public rules exported from `@rules_vite//:defs.bzl`: `vite_build`, `vitest_test`, `vite_run`, `node_cli`.
+- Public rules exported from `@itstar_rules_vite//:defs.bzl`: `vite_build`, `vitest_test`, `vite_run`, `node_cli`.
 - The dev server rule is `vite_run` (there is no `vite_dev_server` rule). Run it with `bazel run`; do not wrap it with `ibazel` because Vite watches workspace files directly with native HMR.
 - `rules_vite` does not vendor Vite or Vitest. Packages come from the consumer's `aspect_rules_js` `npm_translate_lock` (`pnpm-lock.yaml`).
 - Pass either `deps` (per-package links like `"//:node_modules/vite"`, slim sandbox) or `node_modules` (`"//:node_modules"`, whole linked tree), never both.
@@ -26,7 +26,7 @@ node_modules
 `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "rules_vite", version = "0.1.0")
+bazel_dep(name = "itstar_rules_vite", version = "0.1.2")
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
 bazel_dep(name = "rules_nodejs", version = "6.7.4")
 
@@ -47,7 +47,7 @@ use_repo(npm, "npm")
 
 ```starlark
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@rules_vite//:defs.bzl", "node_cli", "vite_build", "vite_run", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "node_cli", "vite_build", "vite_run", "vitest_test")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -106,7 +106,7 @@ In a pnpm workspace where `apps/web` has its own `package.json` and `npm_link_al
 ```starlark
 # apps/web/BUILD.bazel
 load("@npm//apps/web:defs.bzl", "npm_link_all_packages")
-load("@rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -136,7 +136,7 @@ vite_run(
 `MODULE.bazel`:
 
 ```starlark
-shadcn = use_extension("@rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
+shadcn = use_extension("@itstar_rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
 shadcn.components(
     name = "shadcn",
     lock = "//:shadcn-lock.json",
