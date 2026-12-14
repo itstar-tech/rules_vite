@@ -13,7 +13,7 @@ Use this skill when adding or debugging Vite, Vitest, or shadcn targets in a Baz
 2. Add `itstar_rules_vite`, `aspect_rules_js`, and `rules_nodejs` to `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "itstar_rules_vite", version = "0.1.2")
+bazel_dep(name = "itstar_rules_vite", version = "0.1.3")
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
 bazel_dep(name = "rules_nodejs", version = "6.7.4")
 
