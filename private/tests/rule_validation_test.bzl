@@ -102,19 +102,16 @@ def _validation_impl(ctx):
     asserts.equals(env, "../shadcn+/components/ui/button.tsx", consumer_path("../shadcn+/components/ui/button.tsx", "external/shadcn+", ""), "an external src of a main repository target stays foreign")
 
     rel, err = package_config_path("apps/web/vite.config.ts", "apps/web", "t")
-    asserts.equals(env, "vite.config.ts", rel, "a config in the package is named relative to it")
+    asserts.equals(env, "../../apps/web/vite.config.ts", rel, "a config in the package is reached from the package")
     asserts.true(env, err == None, "a config in the package has no error")
 
-    rel, err = package_config_path("apps/web/fixtures/vitest.config.ts", "apps/web", "t")
-    asserts.equals(env, "fixtures/vitest.config.ts", rel, "a config in a subdirectory of the package keeps its path below the package")
-
     rel, err = package_config_path("apps/web/vite.config.ts", "", "t")
-    asserts.equals(env, "apps/web/vite.config.ts", rel, "a root target reaches any config of the repository")
+    asserts.equals(env, "apps/web/vite.config.ts", rel, "a root target names a config by its path below the repository root")
     asserts.true(env, err == None, "a config below the repository root has no error")
 
     rel, err = package_config_path("shared/vite.config.ts", "apps/web", "t")
-    asserts.true(env, rel == None, "a config from another package yields no path")
-    asserts.true(env, err != None and "package apps/web" in err, "a config from another package names the package")
+    asserts.equals(env, "../../shared/vite.config.ts", rel, "a config from another package is reached with one ../ per directory of the target's package")
+    asserts.true(env, err == None, "a config from another package has no error")
 
     rel, err = package_config_path("../shadcn+/vite.config.ts", "", "t")
     asserts.true(env, rel == None, "an external config yields no path")

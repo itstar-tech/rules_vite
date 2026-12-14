@@ -163,7 +163,8 @@ rerun the affected tests; trailing args go to vitest
 (`bazel run //pkg:tests.watch -- src/lib/calc.test.js`). It is not CI mode,
 so as with plain vitest a missing snapshot is written into the source
 tree. The node_modules link follows the `vite_run` rules below and is
-removed when the watcher exits.
+removed when the watcher exits. The target is tagged `manual`, so
+`bazel build //...` and `bazel test //...` leave it out.
 
 ### vite_run
 

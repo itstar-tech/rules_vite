@@ -137,6 +137,25 @@ _vitest_test = rule(
     ],
 )
 
+def vitest_watch_tags(tags):
+    """The tags of the `<name>.watch` target of a test that carries `tags`.
+
+    The watcher asks more of its inputs than its test does (node_modules it
+    can link into the workspace, injected sources with a common directory),
+    so it must never fail a wildcard build of a test that is valid: it is
+    always `manual`.
+
+    Args:
+      tags: the tags given to the test.
+
+    Returns:
+      `tags` plus `manual`, without repetitions.
+    """
+    watch_tags = list(tags)
+    if "manual" not in watch_tags:
+        watch_tags.append("manual")
+    return watch_tags
+
 def vitest_test(
         name,
         srcs,
@@ -159,10 +178,10 @@ def vitest_test(
     `args`) behave as for any bazel test target; `args` entries are
     appended by bazel test after the driver's own argv.
 
-    Also defines `<name>.watch`: `bazel run //pkg:<name>.watch` runs
-    `vitest watch` against the real workspace (node_modules and
+    Also defines `<name>.watch`, tagged `manual`: `bazel run //pkg:<name>.watch`
+    runs `vitest watch` against the real workspace (node_modules and
     injected_srcs linked in for its lifetime, like vite_run), re-running the
-    affected tests on every save.
+    affected tests on every save. Wildcard builds and tests leave it out.
 
     Args:
         name: Test target name.
@@ -223,7 +242,7 @@ def vitest_test(
         deps = deps,
         inject_dir = inject_dir if injected_srcs else "",
         shared_srcs = injected_srcs,
-        tags = tags,
+        tags = vitest_watch_tags(tags),
         testonly = kwargs.get("testonly", False),
         visibility = visibility,
     )

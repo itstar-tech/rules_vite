@@ -2,16 +2,20 @@ load("@rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 load("//private/tests:rule_validation_test.bzl", "rule_validation_test_suite")
 load("//private/tests:watch_test.bzl", "watch_test_suite")
 
-exports_files([
-    "index.html",
-    "main.js",
-    "vite.config.js",
-    "ui_button.tsx",
-])
+exports_files(
+    [
+        "index.html",
+        "main.js",
+        "vite.config.js",
+        "ui_button.tsx",
+    ],
+    visibility = ["//private/tests/fixtures/nested:__pkg__"],
+)
 
 filegroup(
     name = "node_modules",
     srcs = ["main.js"],
+    visibility = ["//private/tests/fixtures/nested:__pkg__"],
 )
 
 filegroup(
