@@ -91,9 +91,9 @@ def _vite_run_impl(ctx):
         RunEnvironmentInfo(environment = dict(ctx.attr.env)),
     ]
 
-_vite_run = rule(
-    implementation = _vite_run_impl,
-    attrs = {
+def _cli_run_attrs():
+    """The attributes of the rules that run an npm CLI against the workspace."""
+    return {
         "vite_entry": attr.string(
             doc = "The vite CLI entry script, workspace-relative inside runfiles. " +
                   "Empty derives it from node_modules (or the vite link in deps).",
@@ -110,7 +110,7 @@ _vite_run = rule(
             doc = "Arguments placed before the ones bazel run appends (e.g. a subcommand).",
         ),
         "config": attr.label(
-            doc = "Config file passed to the CLI as --config; must live in this package.",
+            doc = "Config file passed to the CLI as --config.",
             allow_single_file = True,
         ),
         "node_modules": attr.label(
@@ -145,16 +145,29 @@ _vite_run = rule(
             default = Label("//private/tools:dev_driver.mjs"),
             allow_single_file = True,
         ),
-    },
+    }
+
+_CLI_RUN_TOOLCHAINS = [
+    launcher.finalizer_toolchain_type,
+    launcher.template_toolchain_type,
+    "@rules_nodejs//nodejs:toolchain_type",
+]
+
+_vite_run = rule(
+    implementation = _vite_run_impl,
+    attrs = _cli_run_attrs(),
     executable = True,
-    toolchains = [
-        launcher.finalizer_toolchain_type,
-        launcher.template_toolchain_type,
-        "@rules_nodejs//nodejs:toolchain_type",
-    ],
+    toolchains = _CLI_RUN_TOOLCHAINS,
 )
 
-workspace_cli_run = _vite_run
+workspace_cli_run = rule(
+    implementation = _vite_run_impl,
+    doc = "Runs an npm CLI against the real workspace tree, the way vite_run " +
+          "runs vite. vitest_test uses it for `<name>.watch`.",
+    attrs = _cli_run_attrs(),
+    executable = True,
+    toolchains = _CLI_RUN_TOOLCHAINS,
+)
 
 def vite_run(
         name,
