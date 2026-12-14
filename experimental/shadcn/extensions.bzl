@@ -1,6 +1,6 @@
 """Module extension for lock-pinned shadcn component downloads.
 
-    shadcn = use_extension("@rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
+    shadcn = use_extension("@itstar_rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
     shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")
     use_repo(shadcn, "shadcn")
 
@@ -9,7 +9,7 @@ Components are pinned by sha256 in the lock file. For a runnable CLI,
 use node_cli with the shadcn npm package from the consumer's lock.
 """
 
-load("@rules_vite//experimental/shadcn:repositories.bzl", "shadcn_cli_repo", "shadcn_components_repo")
+load("@itstar_rules_vite//experimental/shadcn:repositories.bzl", "shadcn_cli_repo", "shadcn_components_repo")
 
 def _shadcn_module_impl(module_ctx):
     registrations = {}

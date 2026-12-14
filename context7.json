@@ -25,7 +25,7 @@
     "defs.bzl"
   ],
   "rules": [
-    "Exported rules from @rules_vite//:defs.bzl are vite_build, vitest_test, vite_run, and node_cli. Use vite_run for the dev server (there is no vite_dev_server rule) and run it directly with bazel run without ibazel.",
+    "Exported rules from @itstar_rules_vite//:defs.bzl are vite_build, vitest_test, vite_run, and node_cli. Use vite_run for the dev server (there is no vite_dev_server rule) and run it directly with bazel run without ibazel.",
     "Always configure aspect_rules_js npm_translate_lock with verify_node_modules_ignored pointing to //:.bazelignore and list node_modules in .bazelignore.",
     "Pass either deps (per-package links like //:node_modules/vite) or node_modules (//:node_modules), never both.",
     "Always pass config on vitest_test. Update Vitest snapshots with bazel run //pkg:test -- -u, never bazel test --test_arg=-u.",

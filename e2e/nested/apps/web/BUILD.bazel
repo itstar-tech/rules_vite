@@ -1,5 +1,5 @@
+load("@itstar_rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 
 npm_link_all_packages(name = "node_modules")
 

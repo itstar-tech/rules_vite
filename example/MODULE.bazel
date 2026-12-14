@@ -3,12 +3,12 @@ module(
     version = "0.1.0",
 )
 
-bazel_dep(name = "rules_vite", version = "0.1.0")
+bazel_dep(name = "itstar_rules_vite", version = "0.1.2")
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
 bazel_dep(name = "rules_nodejs", version = "6.7.4")
 
 local_path_override(
-    module_name = "rules_vite",
+    module_name = "itstar_rules_vite",
     path = "../",
 )
 
@@ -24,7 +24,7 @@ npm.npm_translate_lock(
 )
 use_repo(npm, "npm")
 
-shadcn = use_extension("@rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
+shadcn = use_extension("@itstar_rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
 shadcn.components(
     name = "shadcn",
     lock = "//:shadcn-lock.json",
