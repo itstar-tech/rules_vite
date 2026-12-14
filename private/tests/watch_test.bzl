@@ -3,14 +3,17 @@ the defaults that keep `vite_run` on vite.
 
 The watcher runs against the developer's workspace, outside any sandbox, so
 what it does there is checked by .github/scripts/vitest_watch.sh in CI. Here
-only what the rules wire is asserted: the manifest the driver reads and the
-argv the stub embeds.
+only what the rules wire is asserted: the manifest the driver reads, the
+argv the stub embeds, and the `manual` tag that keeps a watcher from
+failing a wildcard build of a test that is valid.
 """
 
-load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
+load("//private:test.bzl", "vitest_watch_tags")
 
 _FIXTURES = "_main/private/tests/fixtures"
 _DRIVER = "_main/private/tools/dev_driver.mjs"
+_CONFIG = "../../../private/tests/fixtures/vite.config.js"
 
 def _action_creating(actions, output_suffix):
     """The action of `actions` whose output file name ends with `output_suffix`."""
@@ -71,7 +74,7 @@ def _watch_tree_impl(ctx):
             _FIXTURES + "/watched.watch_manifest.json",
             "watch",
             "--config",
-            "vite.config.js",
+            _CONFIG,
         ],
         embedded[1:],
         "the stub starts vitest watch with the test's config",
@@ -102,7 +105,7 @@ def _watch_deps_impl(ctx):
             _FIXTURES + "/watched_deps.watch_manifest.json",
             "watch",
             "--config",
-            "vite.config.js",
+            _CONFIG,
         ],
         embedded[1:],
         "the stub starts vitest watch with the test's config",
@@ -150,7 +153,51 @@ _watch_without_vitest_test = analysistest.make(
 
 _vite_run_defaults_test = analysistest.make(_vite_run_defaults_impl)
 
+def _watch_tags_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, ["manual"], vitest_watch_tags([]), "an untagged test gets a manual watcher")
+    asserts.equals(env, ["exclusive", "manual"], vitest_watch_tags(["exclusive"]), "the watcher keeps the test's tags and adds manual")
+    asserts.equals(env, ["manual"], vitest_watch_tags(["manual"]), "manual is not repeated")
+    given = ["small"]
+    vitest_watch_tags(given)
+    asserts.equals(env, ["small"], given, "the test's own tags are not modified")
+    return unittest.end(env)
+
+_watch_tags_test = unittest.make(_watch_tags_impl)
+
+def _shared_config_watch_impl(ctx):
+    env = analysistest.begin(ctx)
+    wiring = _driver_inputs(env, "shared_config_test.watch")
+    if wiring == None:
+        return analysistest.end(env)
+    manifest, embedded = wiring
+    asserts.equals(
+        env,
+        _FIXTURES + "/node_modules/vitest/vitest.mjs",
+        manifest["vite_entry"],
+        "the watcher runs the vitest of the node_modules the test links",
+    )
+    asserts.equals(
+        env,
+        [
+            _FIXTURES + "/nested/shared_config_test.watch_manifest.json",
+            "watch",
+            "--config",
+            "../" + _CONFIG,
+        ],
+        embedded[2:],
+        "the watcher reaches a config of the parent package with one ../ per directory of its own",
+    )
+    return analysistest.end(env)
+
+_shared_config_watch_test = analysistest.make(_shared_config_watch_impl)
+
 def watch_test_suite():
+    """Declares the watcher tests of the fixtures of its package.
+
+    Those fixtures are the tests `watched`, `watched_deps` and
+    `watched_without_vitest`, and the dev server `dev`.
+    """
     _watch_tree_test(
         name = "watch_tree_test",
         target_under_test = ":watched.watch",
@@ -166,4 +213,16 @@ def watch_test_suite():
     _vite_run_defaults_test(
         name = "vite_run_defaults_test",
         target_under_test = ":dev",
+    )
+    _watch_tags_test(name = "watch_tags_test")
+
+def shared_config_watch_suite(name = "shared_config_watch_test"):
+    """Declares, in a package that holds `shared_config_test`, the test of its watcher.
+
+    That vitest_test takes its config from another package, which the watcher
+    must reach without failing the build.
+    """
+    _shared_config_watch_test(
+        name = name,
+        target_under_test = ":shared_config_test.watch",
     )

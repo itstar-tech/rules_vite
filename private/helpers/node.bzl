@@ -30,9 +30,9 @@ def link_runfiles_path(label, workspace_name):
     return _runfiles_prefix(label, workspace_name) + label.name
 
 def external_link_error(label, target_name):
-    """Rejects node_modules links from other repositories for vite_run.
+    """Rejects node_modules links from other repositories for vite_run and <name>.watch.
 
-    The dev server links node_modules at the link's own path inside the
+    These targets link node_modules at the link's own path inside the
     workspace; a link from another repository has no such path.
 
     Args:
@@ -45,7 +45,7 @@ def external_link_error(label, target_name):
     """
     if label.workspace_root:
         return (
-            "rules_vite %s: vite_run links node_modules into the workspace, " % target_name +
+            "rules_vite %s: this target links node_modules into the workspace, " % target_name +
             "so %s from another repository cannot be linked; " % str(label) +
             "link the packages with npm_link_all_packages in this repository."
         )
@@ -232,12 +232,13 @@ def foreign_src_error(short_path, target_name):
     return None
 
 def package_config_path(short_path, package, target_name):
-    """The path of a config file as the target's package names it.
+    """The path of a config file relative to the target's package directory.
 
     A `bazel run` target starts its CLI in the package directory and hands
-    it the config as --config, so the config must be a file of this
-    repository that the CLI can reach from there: inside the package, or
-    anywhere below the repository root when the target lives in the root.
+    it the config as --config; the CLI resolves that path from there. A
+    config of this repository can therefore live in any package, as in
+    vitest_test. One from another repository cannot: the CLI reads the
+    workspace.
 
     Args:
       short_path: the config file's short_path.
@@ -245,8 +246,9 @@ def package_config_path(short_path, package, target_name):
       target_name: the consuming target, for the message.
 
     Returns:
-      A (rel, error) tuple; exactly one of the two is None. `rel` is the
-      path relative to the package directory.
+      A (rel, error) tuple; exactly one of the two is None. `rel` reaches
+      the config from the package directory, with one `../` per directory
+      of the package.
     """
     if short_path.startswith("../"):
         return (
@@ -254,13 +256,9 @@ def package_config_path(short_path, package, target_name):
             "rules_vite %s: config %s comes from another repository; " % (target_name, short_path) +
             "the CLI reads the workspace, so pass a config of this repository.",
         )
-    prefix = package + "/" if package else ""
-    if not short_path.startswith(prefix):
-        return (
-            None,
-            "rules_vite %s: config %s must live in package %s" % (target_name, short_path, package),
-        )
-    return (short_path[len(prefix):], None)
+    if not package:
+        return (short_path, None)
+    return ("../" * len(package.split("/")) + short_path, None)
 
 def overlay_root_error(root, target_name):
     """Rejects shared_srcs that share no common runfiles directory.

@@ -100,6 +100,19 @@ if calc != {"LH": 6, "LF": 6}:
 PYTHON
 done
 
+check "every <name>.watch analyses and is tagged manual"
+for module in e2e/react e2e/shadcn e2e/nested example; do
+    (
+        cd "$root/$module"
+        watches=$(bazel query "$@" --output=label 'filter("\.watch$", kind(".* rule", //...))' 2> /dev/null)
+        untagged=$(bazel query "$@" --output=label 'filter("\.watch$", kind(".* rule", //...)) except attr(tags, "manual", //...)' 2> /dev/null)
+        [ -n "$watches" ] || { echo "$module declares no <name>.watch target"; exit 1; }
+        [ -z "$untagged" ] || { echo "$module: <name>.watch targets without the manual tag:"; echo "$untagged"; exit 1; }
+        bazel build "$@" -- $watches
+        echo "OK $module: every <name>.watch analyses and is tagged manual ($(echo "$watches" | wc -l | tr -d ' '))"
+    )
+done
+
 check "bazel run <test>.watch reruns on an edit and leaves the workspace as it found it"
 watch=$root/.github/scripts/vitest_watch.sh
 "$watch" "$root/e2e/react" //:unit_tests . src/lib/calc.test.js 2 "$@"
