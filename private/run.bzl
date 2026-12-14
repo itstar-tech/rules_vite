@@ -11,7 +11,7 @@ a server restart; dependency changes require restarting the server.
 
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
 load("//private/helpers:js_stub_binary.bzl", "js_stub_binary")
-load("//private/helpers:node.bzl", "external_link_error", "overlay_root_error", "package_entry_path", "runfiles_node_modules_spec", "runfiles_tree_root")
+load("//private/helpers:node.bzl", "external_link_error", "overlay_root_error", "package_config_path", "package_entry_path", "runfiles_node_modules_spec", "runfiles_tree_root")
 
 def _vite_run_impl(ctx):
     node = ctx.toolchains["@rules_nodejs//nodejs:toolchain_type"].nodeinfo.node
@@ -50,11 +50,10 @@ def _vite_run_impl(ctx):
 
     config_args = []
     if ctx.attr.config:
-        package_prefix = ctx.label.package + "/" if ctx.label.package else ""
-        config_path = ctx.file.config.short_path
-        if not config_path.startswith(package_prefix):
-            fail("rules_vite %s: config %s must live in package %s" % (ctx.label.name, config_path, ctx.label.package))
-        config_args = ["--config", config_path[len(package_prefix):]]
+        config_relative_path, error = package_config_path(ctx.file.config.short_path, ctx.label.package, ctx.label.name)
+        if error:
+            fail(error)
+        config_args = ["--config", config_relative_path]
 
     manifest_file = ctx.actions.declare_file(ctx.label.name + "_manifest.json")
     ctx.actions.write(manifest_file, json.encode({
