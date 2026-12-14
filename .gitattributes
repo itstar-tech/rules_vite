@@ -1,0 +1,11 @@
+docs/api/*.md linguist-generated=true
+**/pnpm-lock.yaml linguist-generated=true
+**/snapshots/** linguist-generated=true
+
+# Exclude repository-only automation and extra consumer modules from release tarballs.
+# e2e/react is intentionally kept because .bcr/presubmit.yml runs bcr_test_module there.
+.github export-ignore
+example export-ignore
+e2e/vanilla export-ignore
+e2e/shadcn export-ignore
+e2e/nested export-ignore
