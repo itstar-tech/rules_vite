@@ -171,7 +171,7 @@ def strip_injected_path(short_path, strip):
         if not short_path.startswith(strip):
             return (
                 None,
-                "inject_srcs %s doesn't start with inject_strip %r - fix the strip or the label." % (short_path, strip),
+                "injected_srcs %s doesn't start with inject_strip %r - fix inject_strip or the label." % (short_path, strip),
             )
         return (short_path[len(strip):], None)
     return (short_path.rsplit("/", 1)[-1], None)

@@ -1,0 +1,193 @@
+# rules_vite
+
+> Vite build, Vitest test, native HMR dev server (`vite_run`), node CLI (`node_cli`), and hermetic shadcn component rules for Bazel 8+ with bzlmod.
+
+Docs:
+- [README.md](README.md): full guide, dev server link semantics, troubleshooting.
+- [docs/api/defs.md](docs/api/defs.md): complete Stardoc API reference.
+- [.agents/skills/rules-vite/SKILL.md](.agents/skills/rules-vite/SKILL.md): agent setup skill.
+
+## Key facts for coding agents
+
+- Public rules exported from `@rules_vite//:defs.bzl`: `vite_build`, `vitest_test`, `vite_run`, `node_cli`.
+- The dev server rule is `vite_run` (there is no `vite_dev_server` rule). Run it with `bazel run`; do not wrap it with `ibazel` because Vite watches workspace files directly with native HMR.
+- `rules_vite` does not vendor Vite or Vitest. Packages come from the consumer's `aspect_rules_js` `npm_translate_lock` (`pnpm-lock.yaml`).
+- Pass either `deps` (per-package links like `"//:node_modules/vite"`, slim sandbox) or `node_modules` (`"//:node_modules"`, whole linked tree), never both.
+- `vitest_test` requires `config` (for example `"vite.config.ts"` or `"vitest.config.ts"`) and always runs with `block-network`.
+
+## Minimal setup (Bzlmod)
+
+`.bazelignore`:
+
+```text
+node_modules
+```
+
+`MODULE.bazel`:
+
+```starlark
+bazel_dep(name = "rules_vite", version = "0.1.0")
+bazel_dep(name = "aspect_rules_js", version = "3.1.2")
+bazel_dep(name = "rules_nodejs", version = "6.7.4")
+
+node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node", dev_dependency = True)
+node.toolchain(node_version = "22.14.0")
+use_repo(node, "nodejs")
+
+npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm", dev_dependency = True)
+npm.npm_translate_lock(
+    name = "npm",
+    pnpm_lock = "//:pnpm-lock.yaml",
+    verify_node_modules_ignored = "//:.bazelignore",
+)
+use_repo(npm, "npm")
+```
+
+`BUILD.bazel`:
+
+```starlark
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_vite//:defs.bzl", "node_cli", "vite_build", "vite_run", "vitest_test")
+
+npm_link_all_packages(name = "node_modules")
+
+vite_build(
+    name = "web",
+    srcs = glob(["src/**"]) + ["index.html", "package.json", "vite.config.ts"],
+    deps = [
+        "//:node_modules/@vitejs/plugin-react",
+        "//:node_modules/react",
+        "//:node_modules/react-dom",
+        "//:node_modules/vite",
+    ],
+)
+
+vitest_test(
+    name = "unit_tests",
+    srcs = glob(["src/**"]) + ["index.html", "package.json", "vite.config.ts"],
+    config = "vite.config.ts",
+    node_modules = "//:node_modules",
+)
+
+vite_run(
+    name = "web.dev",
+    args = ["--host", "--port", "5173"],
+)
+
+node_cli(
+    name = "shadcn",
+    package = "//:node_modules/shadcn",
+)
+```
+
+Commands:
+
+```bash
+bazel build //:web
+bazel test //:unit_tests
+bazel run //:unit_tests -- -u          # update Vitest snapshots in source tree
+bazel run //:web.dev                   # live Vite HMR dev server
+bazel run //:shadcn -- --help          # run npm CLI with cwd = BUILD_WORKSPACE_DIRECTORY
+```
+
+## Rules summary
+
+| Rule | Output / Mode | Required attrs | Key optional attrs |
+| --- | --- | --- | --- |
+| `vite_build` | `out_dir` TreeArtifact (`"dist"`), `block-network`, host-independent sourcemap paths | `name` | `srcs`, `config`, `out_dir`, `args`, `env`, `data`, `deps`, `node_modules`, `injected_srcs`, `inject_dir`, `inject_strip`, `vite`, `vite_entry` |
+| `vitest_test` | `bazel test` with JUnit `XML_OUTPUT_FILE`, `block-network`, `bazel coverage` (v8 + lcov) | `name`, `config` | `srcs`, `args`, `deps`, `node_modules`, `injected_srcs`, `inject_dir`, `inject_strip`, `vitest_entry`, `tags` |
+| `vite_run` | `bazel run` dev server with native HMR and refcounted workspace symlinks | `name` | `args`, `env`, `deps`, `node_modules`, `inject_dir`, `shared_dir`, `shared_srcs`, `vite_entry` |
+| `node_cli` | `bazel run` native stub executing an npm package `bin` in workspace root | `name`, `package` | `entry` (`"auto"`), `cli_args`, `env`, `tags` |
+
+## Nested pnpm workspaces
+
+In a pnpm workspace where `apps/web` has its own `package.json` and `npm_link_all_packages(name = "node_modules")`:
+
+```starlark
+# apps/web/BUILD.bazel
+load("@npm//apps/web:defs.bzl", "npm_link_all_packages")
+load("@rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
+
+npm_link_all_packages(name = "node_modules")
+
+vite_build(
+    name = "web",
+    srcs = glob(["src/**"]) + ["index.html", "package.json", "vite.config.ts"],
+    node_modules = ":node_modules",
+)
+
+vitest_test(
+    name = "unit_tests",
+    srcs = glob(["src/**"]) + ["index.html", "package.json", "vite.config.ts"],
+    config = "vite.config.ts",
+    node_modules = ":node_modules",
+)
+
+vite_run(
+    name = "web.dev",
+    node_modules = ":node_modules",
+)
+```
+
+`vite` and `vitest` entry points are derived automatically from `:node_modules` or from `deps`.
+
+## Shared component injection and shadcn extension
+
+`MODULE.bazel`:
+
+```starlark
+shadcn = use_extension("@rules_vite//shadcn:extensions.bzl", "shadcn")
+shadcn.components(
+    name = "shadcn",
+    lock = "//:shadcn-lock.json",
+)
+use_repo(shadcn, "shadcn")
+```
+
+`shadcn-lock.json` (prefer `urls` with a mirror first because `ui.shadcn.com` is mutable):
+
+```json
+{
+  "components": {
+    "button": {
+      "urls": [
+        "https://mirrors.example.com/shadcn/new-york-v4/button.json",
+        "https://ui.shadcn.com/r/styles/new-york-v4/button.json"
+      ],
+      "sha256": "<sha256-hex>"
+    }
+  }
+}
+```
+
+Injecting `@shadcn//:all_files` (or a workspace component library) into an app:
+
+```starlark
+vite_build(
+    name = "web",
+    srcs = glob(["src/**"]) + ["index.html", "package.json", "vite.config.ts"],
+    injected_srcs = ["@shadcn//:all_files"],
+    inject_dir = "src/components",
+    inject_strip = "components/",
+)
+
+vite_run(
+    name = "web.dev",
+    inject_dir = "src/components",
+    shared_srcs = ["@shadcn//:all_files"],
+)
+```
+
+For workspace-local shared sources (live HMR edits), pass `shared_dir = "libs/components/src/ui"` on `vite_run` and `injected_srcs = ["//libs/components:ui"]`, `inject_strip = "libs/components/src/ui/"` on `vite_build` and `vitest_test`.
+
+## Common errors and fixes
+
+- `verify_node_modules_ignored` fails: add `node_modules` (and nested `<pkg>/node_modules`) to `.bazelignore`.
+- `pass either deps or node_modules, not both`: remove one of the two attributes.
+- `deps must include the vite/vitest link`: add `"//:node_modules/vite"` (or `":node_modules/vitest"`) to `deps`, or switch to `node_modules`.
+- `bazel test --test_arg=-u` fails for Vitest snapshots: run `bazel run //pkg:unit_tests -- -u` instead, commit `__snapshots__/`, and include them in `srcs`.
+- `src ../... comes from another repository`: move external targets (like `@shadcn//:all_files`) from `srcs` to `injected_srcs` with `inject_dir` and `inject_strip`.
+- `multiple injected_srcs need inject_strip`: pass `inject_strip` matching the repo-relative directory prefix of the injected files.
+- `vite_run` refuses external `node_modules`/`deps`: link npm packages in the main repository with `npm_link_all_packages`.
+- Coverage with `bazel coverage`: add `@vitest/coverage-v8` to `package.json` and pass `--instrument_test_targets`.
+- Tailwind v4 misses classes from overlay components: add `@source` pointing at the real shared directory, not the gitignored `inject_dir` overlay.

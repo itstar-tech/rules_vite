@@ -1,15 +1,15 @@
 {
-  "homepage": "https://github.com/xangcastle/rules_vite",
+  "homepage": "https://github.com/itstar-tech/rules_vite",
   "maintainers": [
     {
-      "name": "xangcastle",
       "email": "xangcastle@gmail.com",
       "github": "xangcastle",
-      "github_user_id": 13787208
+      "github_user_id": 13787208,
+      "name": "Cesar Abel"
     }
   ],
   "repository": [
-    "github:xangcastle/rules_vite"
+    "github:itstar-tech/rules_vite"
   ],
   "versions": [],
   "yanked_versions": {}

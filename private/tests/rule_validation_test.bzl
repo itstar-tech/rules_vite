@@ -92,7 +92,7 @@ def _validation_impl(ctx):
 
     rel, err = strip_injected_path("components/src/ui/button.tsx", "wrong/")
     asserts.true(env, rel == None, "mismatching strip yields no path")
-    asserts.true(env, err != None, "mismatching strip must error")
+    asserts.true(env, err != None and "injected_srcs" in err and "inject_strip" in err, "mismatching strip must name injected_srcs and inject_strip")
 
     asserts.true(env, foreign_src_error("apps/web/src/main.tsx", "t") == None, "own-repo src is stageable")
     asserts.true(env, foreign_src_error("../shadcn+/components/ui/button.tsx", "t") != None, "external src must fail")
