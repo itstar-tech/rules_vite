@@ -1,6 +1,6 @@
 # rules_vite
 
-> Vite build, Vitest test, native HMR dev server (`vite_run`), node CLI (`node_cli`), and hermetic shadcn component rules for Bazel 8+ with bzlmod.
+> Vite build, Vitest test, native HMR dev server (`vite_run`), node CLI (`node_cli`), and experimental, opt-in shadcn component rules for Bazel 8+ with bzlmod.
 
 Docs:
 - [README.md](README.md): full guide, dev server link semantics, troubleshooting.
@@ -136,7 +136,7 @@ vite_run(
 `MODULE.bazel`:
 
 ```starlark
-shadcn = use_extension("@rules_vite//shadcn:extensions.bzl", "shadcn")
+shadcn = use_extension("@rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
 shadcn.components(
     name = "shadcn",
     lock = "//:shadcn-lock.json",
