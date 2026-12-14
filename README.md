@@ -1,11 +1,12 @@
 # rules_vite
 
+[![CI](https://img.shields.io/github/actions/workflow/status/itstar-tech/rules_vite/ci.yml?branch=main&style=flat-square&label=CI&labelColor=1B1240&color=14B8A6)](https://github.com/itstar-tech/rules_vite/actions/workflows/ci.yml)
+[![BCR](https://img.shields.io/badge/BCR-rules__vite-5EEAD4?style=flat-square&labelColor=1B1240)](https://registry.bazel.build/modules/rules_vite)
+[![Bazel](https://img.shields.io/badge/Bazel-8%2B-BE49F0?style=flat-square&labelColor=1B1240)](https://bazel.build/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-14B8A6?style=flat-square&labelColor=1B1240)](LICENSE)
+
 [Vite](https://vite.dev/) build, [Vitest](https://vitest.dev/) test, dev
 server, and node CLI rules for Bazel with bzlmod.
-
-```starlark
-bazel_dep(name = "rules_vite", version = "0.1.0")
-```
 
 ## Quickstart
 
@@ -80,7 +81,7 @@ and the spawn strategy, and the TreeArtifact digest would change on every
 clean build. Inline sourcemaps (`--sourcemap inline`) are not rewritten.
 
 By default the entire `node_modules` tree enters the sandbox. Pass
-per-package links via `deps` to include only what the app declares — each
+per-package links via `deps` to include only what the app declares; each
 link carries its full dependency closure:
 
 ```starlark
@@ -293,6 +294,38 @@ path, so a change Tailwind sees under the overlay path falls outside the
 graph and forces a full page reload, while the real path keeps it a hot
 update. The example's globals.css (`@source "../"`) already lives in the
 shared tree.
+
+## Common errors and fixes
+
+- **`verify_node_modules_ignored` fails in `npm_translate_lock`**: Add
+  `node_modules` (and any nested `<pkg>/node_modules` directories) to
+  `.bazelignore` at the workspace root so Bazel ignores linked trees.
+- **Missing package link after editing `package.json` (`no such target '//:node_modules/<pkg>'`)**:
+  Regenerate `pnpm-lock.yaml` with `pnpm install --lockfile-only` (or
+  `pnpm install`) and verify the package is declared in `package.json` for that
+  importer. When using `deps = [...]` instead of `node_modules = "//:node_modules"`,
+  include `//:node_modules/vite` (for `vite_build` / `vite_run`) or
+  `//:node_modules/vitest` (for `vitest_test`) plus every package imported by
+  your config and sources.
+- **`vitest_test` snapshots fail in CI mode or `bazel test --test_arg=-u` fails**:
+  `vitest_test` runs Vitest in CI mode so missing snapshots fail instead of
+  silently writing into the ephemeral stage. Update snapshots with
+  `bazel run //pkg:unit_tests -- -u [file...]` (never `bazel test --test_arg=-u`),
+  commit the generated `__snapshots__/` files, and include them in `srcs`.
+- **Dev server (`vite_run`) and `ibazel` / stale `.rules_vite` markers**:
+  The dev server rule is `vite_run` (not `vite_dev_server`). Run it directly
+  with `bazel run //:web.dev` without `ibazel`: Vite watches real workspace
+  sources and serves native HMR. Restart only when `BUILD.bazel` or
+  `pnpm-lock.yaml` changes. If a previous process was killed with `kill -9` and
+  startup refuses to adopt a stale `<path>.rules_vite` marker, inspect and
+  remove the stale symlink and `.rules_vite` marker file, then rerun.
+- **`shadcn` extension fails on missing dependency or sha256 mismatch**:
+  If a fetch fails with `<component> is required by another component but missing from the lock`,
+  add that component entry with `urls` and `sha256` to `shadcn-lock.json`.
+  Because `ui.shadcn.com` republishes JSON in place, pin `urls` with a mirror
+  you control first. For Tailwind v4 styling of overlay-injected components,
+  add `@source` pointing at the real shared directory (not the gitignored
+  overlay path).
 
 ## Known limitations
 

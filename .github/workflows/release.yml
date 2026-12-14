@@ -1,23 +1,37 @@
+# Cut a release whenever a semver tag is pushed to the repository.
 name: Release
 
 on:
+  workflow_call:
+    inputs:
+      tag_name:
+        required: true
+        type: string
+    secrets:
+      publish_token:
+        required: true
   push:
-    tags: ["v*"]
+    tags:
+      - "v*.*.*"
+
+permissions:
+  id-token: write
+  attestations: write
+  contents: write
 
 jobs:
   release:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Create release tarball
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          git archive --format=tar.gz --prefix="rules_vite-${VERSION}/" ${GITHUB_REF_NAME} -o "rules_vite-${VERSION}.tar.gz"
-          sha256sum "rules_vite-${VERSION}.tar.gz" > "rules_vite-${VERSION}.tar.gz.sha256"
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            rules_vite-*.tar.gz
-            rules_vite-*.tar.gz.sha256
+    # Must be a tag ref, not a SHA: BCR's slsa-verifier rejects attestations whose builder ref is not refs/tags/*.
+    uses: bazel-contrib/.github/.github/workflows/release_ruleset.yaml@v7.6.0
+    with:
+      release_files: rules_vite-*.tar.gz
+      prerelease: false
+      tag_name: ${{ inputs.tag_name || github.ref_name }}
+
+  publish:
+    needs: release
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag_name: ${{ inputs.tag_name || github.ref_name }}
+    secrets:
+      publish_token: ${{ secrets.publish_token || secrets.BCR_PUBLISH_TOKEN }}
