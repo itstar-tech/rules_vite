@@ -1,0 +1,60 @@
+name: FerrisRBE CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ferris (${{ matrix.workspace.slug }})
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace:
+          - { path: ".", slug: "root", targets: "//private/... //docs/...", tests: "true" }
+          - { path: "e2e/vanilla", slug: "vanilla", targets: "//...", tests: "false" }
+          - { path: "e2e/react", slug: "react", targets: "//...", tests: "true" }
+          - { path: "e2e/shadcn", slug: "shadcn", targets: "//...", tests: "true" }
+          - { path: "e2e/nested", slug: "nested", targets: "//...", tests: "true" }
+          - { path: "example", slug: "example", targets: "//...", tests: "true" }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      - id: ferris
+        uses: ferrisbuild/ferrisrbe/github/setup@v3.1.0
+        with:
+          tenant: gh-rules-vite
+          version: v3.1.0
+          sha256: 03e91ce65770af689a5d64fd5eadbc6349b4fa215965868be3a55e57f192891e
+          bes: true
+          remote-cache: true
+          remote-execution: false
+      - name: Disable remote cache uploads on pull requests
+        if: github.event_name == 'pull_request' && steps.ferris.outputs.enabled == 'true'
+        run: echo "build --noremote_upload_local_results" >> "${{ steps.ferris.outputs.bazelrc }}"
+      - name: Build
+        working-directory: ${{ matrix.workspace.path }}
+        run: bazel --bazelrc="${{ github.workspace }}/.bazelrc.ferris" build --lockfile_mode=error -- ${{ matrix.workspace.targets }}
+      - name: Test
+        if: matrix.workspace.tests == 'true'
+        working-directory: ${{ matrix.workspace.path }}
+        run: >-
+          bazel --bazelrc="${{ github.workspace }}/.bazelrc.ferris" test --lockfile_mode=error
+          --test_output=errors
+          --test_env=GITHUB_ACTIONS --test_env=RULES_VITE_ANNOTATION_PREFIX=${{ matrix.workspace.path }}
+          -- ${{ matrix.workspace.targets }}
