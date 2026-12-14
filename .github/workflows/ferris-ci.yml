@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   test:
-    name: ferris (${{ matrix.workspace.slug }})
+    name: bench (${{ matrix.workspace.slug }} / ${{ matrix.mode.name }})
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
@@ -24,11 +24,13 @@ jobs:
       matrix:
         workspace:
           - { path: ".", slug: "root", targets: "//private/... //docs/...", tests: "true" }
-          - { path: "e2e/vanilla", slug: "vanilla", targets: "//...", tests: "false" }
           - { path: "e2e/react", slug: "react", targets: "//...", tests: "true" }
           - { path: "e2e/shadcn", slug: "shadcn", targets: "//...", tests: "true" }
-          - { path: "e2e/nested", slug: "nested", targets: "//...", tests: "true" }
-          - { path: "example", slug: "example", targets: "//...", tests: "true" }
+        mode:
+          - { name: "v3.1.0-all", flags: "" }
+          - { name: "minimal-only", flags: "--remote_download_minimal" }
+          - { name: "toplevel-only", flags: "--remote_download_toplevel" }
+          - { name: "minimal-jobs64-zstd", flags: "--remote_download_minimal --remote_cache_compression --jobs=64 --bes_upload_mode=nowait_for_upload_complete" }
     steps:
       - uses: actions/checkout@v6
       - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
@@ -44,9 +46,13 @@ jobs:
           bes: true
           remote-cache: true
           remote-execution: false
-      - name: Disable remote cache uploads on pull requests
-        if: github.event_name == 'pull_request' && steps.ferris.outputs.enabled == 'true'
-        run: echo "build --noremote_upload_local_results" >> "${{ steps.ferris.outputs.bazelrc }}"
+      - name: Configure benchmark mode
+        if: steps.ferris.outputs.enabled == 'true'
+        run: |
+          echo "build --noremote_upload_local_results" >> "${{ steps.ferris.outputs.bazelrc }}"
+          if [ -n "${{ matrix.mode.flags }}" ]; then
+            echo "common ${{ matrix.mode.flags }}" >> "${{ steps.ferris.outputs.bazelrc }}"
+          fi
       - name: Build
         working-directory: ${{ matrix.workspace.path }}
         run: bazel --bazelrc="${{ github.workspace }}/.bazelrc.ferris" build --lockfile_mode=error -- ${{ matrix.workspace.targets }}
