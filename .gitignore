@@ -1,6 +1,7 @@
 node_modules
 dist/
 bazel-*
+.bazelrc.ferris
 .aspect/
 .DS_Store
 .idea/
