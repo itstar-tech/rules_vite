@@ -1,6 +1,6 @@
 ---
 name: rules-vite
-description: Set up and troubleshoot Vite builds, Vitest tests, native HMR dev servers (vite_run), npm CLIs (node_cli), and hermetic shadcn components in Bazel 8+ with bzlmod using itstar-tech/rules_vite.
+description: Set up and troubleshoot Vite builds, Vitest tests, native HMR dev servers (vite_run), npm CLIs (node_cli), and experimental, opt-in shadcn components in Bazel 8+ with bzlmod using itstar-tech/rules_vite.
 ---
 
 # rules_vite
@@ -75,7 +75,7 @@ node_cli(
 - **Dev server (`vite_run`):** Run `bazel run //pkg:web.dev` directly. Do not wrap with `ibazel`; Vite watches real workspace files with native HMR. Add `node_modules` and `*.rules_vite` to `.gitignore`.
 - **Shared components & shadcn:**
   - External files (such as `@shadcn//:all_files`) cannot go in `srcs`. Pass them in `injected_srcs` with `inject_dir` and `inject_strip` on `vite_build` and `vitest_test`, and in `shared_srcs` (or `shared_dir` for live workspace directories) on `vite_run`.
-  - Lock shadcn components in `shadcn-lock.json` via `@rules_vite//shadcn:extensions.bzl` (`shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")`), using `urls` with a mirror first to guard against mutable upstream JSON at `ui.shadcn.com`.
+  - Lock shadcn components in `shadcn-lock.json` via `@rules_vite//experimental/shadcn:extensions.bzl` (`shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")`), using `urls` with a mirror first to guard against mutable upstream JSON at `ui.shadcn.com`.
 
 ## Troubleshooting
 

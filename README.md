@@ -198,10 +198,12 @@ The dev server links the shared directory at the same path via a
 workspace symlink. A complete working setup - five applications, one
 component set, one lockfile - lives in [example/](example/README.md).
 
-## shadcn components
+## shadcn components (experimental)
+
+> Experimental: `@rules_vite//experimental/shadcn` is opt-in and outside semver; it may change or move to its own module without a major release. The old `@rules_vite//shadcn` path still works but is deprecated.
 
 ```starlark
-shadcn = use_extension("@rules_vite//shadcn:extensions.bzl", "shadcn")
+shadcn = use_extension("@rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
 shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")
 use_repo(shadcn, "shadcn")
 ```
