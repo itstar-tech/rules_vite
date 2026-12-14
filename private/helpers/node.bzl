@@ -176,6 +176,39 @@ def strip_injected_path(short_path, strip):
         return (short_path[len(strip):], None)
     return (short_path.rsplit("/", 1)[-1], None)
 
+def consumer_path(short_path, owner_workspace_root, consumer_workspace_root):
+    """The path of a file in the repository of the target that consumes it.
+
+    A file of the consuming target's own repository keeps its path there even
+    when that repository is not the main one (a module used as a dependency,
+    whose files' short_paths are ../<repo>/...), so the stage mirrors that
+    repository's layout either way.
+
+    Args:
+      short_path: the file's short_path.
+      owner_workspace_root: workspace_root of the label that owns the file.
+      consumer_workspace_root: workspace_root of the consuming target's label.
+
+    Returns:
+      The repository-relative path for a file of the consumer's repository,
+      else short_path unchanged (../<repo>/... for other repositories).
+    """
+    if short_path.startswith("../") and owner_workspace_root == consumer_workspace_root:
+        return short_path.split("/", 2)[2]
+    return short_path
+
+def consumer_short_path(f, label):
+    """`consumer_path` of a File for the target `label`.
+
+    Args:
+      f: a File.
+      label: the consuming target's label.
+
+    Returns:
+      See consumer_path.
+    """
+    return consumer_path(f.short_path, f.owner.workspace_root if f.owner else None, label.workspace_root)
+
 def foreign_src_error(short_path, target_name):
     """Rejects srcs from other repositories before they reach the stage.
 

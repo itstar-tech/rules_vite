@@ -9,33 +9,35 @@ network access, and without host node_modules.
 
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
 load("//private/helpers:js_stub_binary.bzl", "js_stub_binary")
-load("//private/helpers:node.bzl", "foreign_src_error", "package_entry_path", "runfiles_node_modules_spec", "staged_injected_files")
+load("//private/helpers:node.bzl", "consumer_short_path", "foreign_src_error", "package_entry_path", "runfiles_node_modules_spec", "staged_injected_files")
 
 def _vitest_test_impl(ctx):
     node = ctx.toolchains["@rules_nodejs//nodejs:toolchain_type"].nodeinfo.node
 
     node_modules_spec = runfiles_node_modules_spec(ctx.attr.node_modules, ctx.attr.deps, ctx.workspace_name, ctx.label.name)
 
-    if ctx.file.config.short_path.startswith("../"):
+    config_path = consumer_short_path(ctx.file.config, ctx.label)
+    if config_path.startswith("../"):
         fail(
             "rules_vite %s: config must live in the consuming repository " % ctx.label.name +
-            "(got %s); generated configs from other repos are not stageable." % ctx.file.config.short_path,
+            "(got %s); generated configs from other repos are not stageable." % config_path,
         )
     staged = []
     for f in ctx.files.srcs:
-        error = foreign_src_error(f.short_path, ctx.label.name)
+        destination = consumer_short_path(f, ctx.label)
+        error = foreign_src_error(destination, ctx.label.name)
         if error:
             fail(error)
         staged.append({
             "source": f.path,
             "runfiles_path": f.short_path[3:] if f.short_path.startswith("../") else ctx.workspace_name + "/" + f.short_path,
-            "destination": f.short_path,
+            "destination": destination,
         })
     config_short_path = ctx.file.config.short_path
     staged.append({
         "source": ctx.file.config.path,
         "runfiles_path": config_short_path[3:] if config_short_path.startswith("../") else ctx.workspace_name + "/" + config_short_path,
-        "destination": config_short_path,
+        "destination": config_path,
     })
     staged.extend(staged_injected_files(ctx))
 

@@ -10,7 +10,7 @@ produces out_dir as a TreeArtifact output. No shell is involved anywhere.
 """
 
 load("//private:validation.bzl", "vite_build_validation_error")
-load("//private/helpers:node.bzl", "foreign_src_error", "link_package_name", "link_path", "staged_injected_files")
+load("//private/helpers:node.bzl", "consumer_short_path", "foreign_src_error", "link_package_name", "link_path", "staged_injected_files")
 
 def _vite_build_impl(ctx):
     node = ctx.toolchains["@rules_nodejs//nodejs:toolchain_type"].nodeinfo.node
@@ -41,26 +41,28 @@ def _vite_build_impl(ctx):
 
     staged = []
     for f in ctx.files.srcs:
-        error = foreign_src_error(f.short_path, ctx.label.name)
+        destination = consumer_short_path(f, ctx.label)
+        error = foreign_src_error(destination, ctx.label.name)
         if error:
             fail(error)
-        staged.append({"source": f.path, "destination": f.short_path})
+        staged.append({"source": f.path, "destination": destination})
     staged.extend(staged_injected_files(ctx))
 
     manifest = {
         "package": ctx.label.package,
-        "config": ctx.file.config.short_path if ctx.attr.config else None,
+        "config": consumer_short_path(ctx.file.config, ctx.label) if ctx.attr.config else None,
         "package_links": package_links,
         "node_modules_root": node_modules_root,
         "files": staged,
     }
     if ctx.attr.config:
-        if ctx.file.config.short_path.startswith("../"):
+        config_path = consumer_short_path(ctx.file.config, ctx.label)
+        if config_path.startswith("../"):
             fail(
                 "rules_vite %s: config must live in the consuming repository " % ctx.label.name +
-                "(got %s); generated configs from other repos are not stageable." % ctx.file.config.short_path,
+                "(got %s); generated configs from other repos are not stageable." % config_path,
             )
-        manifest["files"].append({"source": ctx.file.config.path, "destination": ctx.file.config.short_path})
+        manifest["files"].append({"source": ctx.file.config.path, "destination": config_path})
     manifest_file = ctx.actions.declare_file(ctx.label.name + "_manifest.json")
     ctx.actions.write(manifest_file, json.encode(manifest))
 

@@ -8,7 +8,7 @@ every sandboxed e2e build.
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
 load("//private:validation.bzl", "vite_build_validation_error")
-load("//private/helpers:node.bzl", "external_link_error", "foreign_src_error", "overlay_root_error", "package_entry_path", "runfiles_node_modules_spec", "runfiles_tree_root", "strip_injected_path")
+load("//private/helpers:node.bzl", "consumer_path", "external_link_error", "foreign_src_error", "overlay_root_error", "package_entry_path", "runfiles_node_modules_spec", "runfiles_tree_root", "strip_injected_path")
 
 def _subject_ok_impl(ctx):
     env = analysistest.begin(ctx)
@@ -96,6 +96,10 @@ def _validation_impl(ctx):
 
     asserts.true(env, foreign_src_error("apps/web/src/main.tsx", "t") == None, "own-repo src is stageable")
     asserts.true(env, foreign_src_error("../shadcn+/components/ui/button.tsx", "t") != None, "external src must fail")
+    asserts.equals(env, "apps/web/src/main.tsx", consumer_path("apps/web/src/main.tsx", "", ""), "main repository src keeps its path")
+    asserts.equals(env, "ui/src/App.tsx", consumer_path("../app+/ui/src/App.tsx", "external/app+", "external/app+"), "src of the consumer's own non-main repository is re-rooted")
+    asserts.equals(env, "../shadcn+/components/ui/button.tsx", consumer_path("../shadcn+/components/ui/button.tsx", "external/shadcn+", "external/app+"), "src of another repository stays foreign")
+    asserts.equals(env, "../shadcn+/components/ui/button.tsx", consumer_path("../shadcn+/components/ui/button.tsx", "external/shadcn+", ""), "an external src of a main repository target stays foreign")
 
     asserts.true(env, overlay_root_error("rules_vite++shadcn+shadcn/components", "t") == None, "rooted overlay is usable")
     asserts.true(env, overlay_root_error("", "t") != None, "empty overlay root must fail")
