@@ -231,6 +231,37 @@ def foreign_src_error(short_path, target_name):
         )
     return None
 
+def package_config_path(short_path, package, target_name):
+    """The path of a config file as the target's package names it.
+
+    A `bazel run` target starts its CLI in the package directory and hands
+    it the config as --config, so the config must be a file of this
+    repository that the CLI can reach from there: inside the package, or
+    anywhere below the repository root when the target lives in the root.
+
+    Args:
+      short_path: the config file's short_path.
+      package: the consuming target's package ("" for the repository root).
+      target_name: the consuming target, for the message.
+
+    Returns:
+      A (rel, error) tuple; exactly one of the two is None. `rel` is the
+      path relative to the package directory.
+    """
+    if short_path.startswith("../"):
+        return (
+            None,
+            "rules_vite %s: config %s comes from another repository; " % (target_name, short_path) +
+            "the CLI reads the workspace, so pass a config of this repository.",
+        )
+    prefix = package + "/" if package else ""
+    if not short_path.startswith(prefix):
+        return (
+            None,
+            "rules_vite %s: config %s must live in package %s" % (target_name, short_path, package),
+        )
+    return (short_path[len(prefix):], None)
+
 def overlay_root_error(root, target_name):
     """Rejects shared_srcs that share no common runfiles directory.
 
