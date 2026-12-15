@@ -10,10 +10,10 @@ Use this skill when adding or debugging Vite, Vitest, or shadcn targets in a Baz
 ## Quick setup checklist
 
 1. Ensure `.bazelignore` ignores `node_modules` (and any nested `<pkg>/node_modules` directories).
-2. Add `rules_vite`, `aspect_rules_js`, and `rules_nodejs` to `MODULE.bazel`:
+2. Add `itstar_rules_vite`, `aspect_rules_js`, and `rules_nodejs` to `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "rules_vite", version = "0.1.0")
+bazel_dep(name = "itstar_rules_vite", version = "0.1.3")
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
 bazel_dep(name = "rules_nodejs", version = "6.7.4")
 
@@ -34,7 +34,7 @@ use_repo(npm, "npm")
 
 ```starlark
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@rules_vite//:defs.bzl", "node_cli", "vite_build", "vite_run", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "node_cli", "vite_build", "vite_run", "vitest_test")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -69,14 +69,14 @@ node_cli(
 
 ## Choosing attributes correctly
 
-- **Rule names:** Load `vite_build`, `vitest_test`, `vite_run`, `node_cli` from `@rules_vite//:defs.bzl`. Do not invent `vite_dev_server`.
+- **Rule names:** Load `vite_build`, `vitest_test`, `vite_run`, `node_cli` from `@itstar_rules_vite//:defs.bzl`. Do not invent `vite_dev_server`.
 - **`deps` vs `node_modules`:** Use `deps` with per-package links (`"//:node_modules/vite"`, `"//:node_modules/react"`, ...) for slim build/test sandboxes, OR `node_modules = "//:node_modules"` for the full linked tree. Never set both on the same target.
 - **Nested pnpm workspaces:** Call `npm_link_all_packages(name = "node_modules")` in the sub-package and pass `node_modules = ":node_modules"` (or `":node_modules/<pkg>"` in `deps`). Vite and Vitest entry points are derived automatically.
 - **Dev server (`vite_run`):** Run `bazel run //pkg:web.dev` directly. Do not wrap with `ibazel`; Vite watches real workspace files with native HMR. Add `node_modules` and `*.rules_vite` to `.gitignore`.
 - **Watch mode (`vitest_test`):** Every `vitest_test` also declares `<name>.watch`, tagged `manual`. Run `bazel run //pkg:unit_tests.watch -- src/lib/feature.test.js` directly, without `ibazel`; Vitest watches the real workspace with the test's config and node_modules. It is not CI mode: missing snapshots are written to the source tree, and tests that assert `CI` semantics fail there, so run those with `bazel test`.
 - **Shared components & shadcn:**
   - External files (such as `@shadcn//:all_files`) cannot go in `srcs`. Pass them in `injected_srcs` with `inject_dir` and `inject_strip` on `vite_build` and `vitest_test`, and in `shared_srcs` (or `shared_dir` for live workspace directories) on `vite_run`.
-  - Lock shadcn components in `shadcn-lock.json` via `@rules_vite//experimental/shadcn:extensions.bzl` (`shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")`), using `urls` with a mirror first to guard against mutable upstream JSON at `ui.shadcn.com`.
+  - Lock shadcn components in `shadcn-lock.json` via `@itstar_rules_vite//experimental/shadcn:extensions.bzl` (`shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")`), using `urls` with a mirror first to guard against mutable upstream JSON at `ui.shadcn.com`.
 
 ## Troubleshooting
 

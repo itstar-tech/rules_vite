@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3
+
+- Drop `compatibility_level` from `module()`; it is a no-op in current Bazel.
+
+## 0.1.2
+
+- Rename the Bzlmod module to `itstar_rules_vite` for Bazel Central Registry publication.
+
+## 0.1.1
+
+- Move `shadcn` extension under `experimental/shadcn` (with deprecated re-export at `shadcn/`).
+
 ## 0.1.0
 
 Initial release.

@@ -1,4 +1,4 @@
-load("@rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 load("//private/tests:rule_validation_test.bzl", "rule_validation_test_suite")
 load("//private/tests:watch_test.bzl", "watch_test_suite")
 

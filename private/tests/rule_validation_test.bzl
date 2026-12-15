@@ -117,7 +117,7 @@ def _validation_impl(ctx):
     asserts.true(env, rel == None, "an external config yields no path")
     asserts.true(env, err != None and "another repository" in err, "an external config names the other repository, from the root package too")
 
-    asserts.true(env, overlay_root_error("rules_vite++shadcn+shadcn/components", "t") == None, "rooted overlay is usable")
+    asserts.true(env, overlay_root_error("itstar_rules_vite++shadcn+shadcn/components", "t") == None, "rooted overlay is usable")
     asserts.true(env, overlay_root_error("", "t") != None, "empty overlay root must fail")
     asserts.true(env, overlay_root_error("_main", "t") != None, "bare repository overlay root must fail")
 

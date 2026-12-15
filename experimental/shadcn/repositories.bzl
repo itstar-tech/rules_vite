@@ -149,7 +149,7 @@ def _shadcn_components_repo_impl(rctx):
         files_by_target.setdefault(owner, []).append(rel)
 
     build_parts = [
-        "load(\"@rules_vite//private/helpers:js_library.bzl\", \"js_library\")",
+        "load(\"@itstar_rules_vite//private/helpers:js_library.bzl\", \"js_library\")",
         "exports_files(glob([\"components/**\"]))",
         "exports_files([\"BUILD.bazel\"], [\"//visibility:public\"])",
         "filegroup(name = \"all_files\", srcs = glob([\"components/**\"]), visibility = [\"//visibility:public\"])",

@@ -1,7 +1,7 @@
 # rules_vite
 
 [![CI](https://img.shields.io/github/actions/workflow/status/itstar-tech/rules_vite/ci.yml?branch=main&style=flat-square&label=CI&labelColor=1B1240&color=14B8A6)](https://github.com/itstar-tech/rules_vite/actions/workflows/ci.yml)
-[![BCR](https://img.shields.io/badge/BCR-rules__vite-5EEAD4?style=flat-square&labelColor=1B1240)](https://registry.bazel.build/modules/rules_vite)
+[![BCR](https://img.shields.io/badge/BCR-itstar__rules__vite-5EEAD4?style=flat-square&labelColor=1B1240)](https://registry.bazel.build/modules/itstar_rules_vite)
 [![Bazel](https://img.shields.io/badge/Bazel-8%2B-BE49F0?style=flat-square&labelColor=1B1240)](https://bazel.build/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-14B8A6?style=flat-square&labelColor=1B1240)](LICENSE)
 
@@ -17,7 +17,7 @@ rules_nodejs toolchain registered.
 `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "rules_vite", version = "0.1.0")
+bazel_dep(name = "itstar_rules_vite", version = "0.1.3")
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
 bazel_dep(name = "rules_nodejs", version = "6.7.4")
 
@@ -38,7 +38,7 @@ use_repo(npm, "npm")
 
 ```starlark
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -210,10 +210,10 @@ component set, one lockfile - lives in [example/](example/README.md).
 
 ## shadcn components (experimental)
 
-> Experimental: `@rules_vite//experimental/shadcn` is opt-in and outside semver; it may change or move to its own module without a major release. The old `@rules_vite//shadcn` path still works but is deprecated.
+> Experimental: `@itstar_rules_vite//experimental/shadcn` is opt-in and outside semver; it may change or move to its own module without a major release. The old `@itstar_rules_vite//shadcn` path still works but is deprecated.
 
 ```starlark
-shadcn = use_extension("@rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
+shadcn = use_extension("@itstar_rules_vite//experimental/shadcn:extensions.bzl", "shadcn")
 shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")
 use_repo(shadcn, "shadcn")
 ```

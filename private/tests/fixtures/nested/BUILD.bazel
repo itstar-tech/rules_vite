@@ -1,4 +1,4 @@
-load("@rules_vite//:defs.bzl", "vitest_test")
+load("@itstar_rules_vite//:defs.bzl", "vitest_test")
 load("//private/tests:watch_test.bzl", "shared_config_watch_suite")
 
 vitest_test(

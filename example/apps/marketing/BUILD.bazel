@@ -1,4 +1,4 @@
-load("@rules_vite//:defs.bzl", "vite_build", "vite_run")
+load("@itstar_rules_vite//:defs.bzl", "vite_build", "vite_run")
 
 vite_build(
     name = "app",
