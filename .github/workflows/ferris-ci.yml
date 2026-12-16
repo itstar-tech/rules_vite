@@ -1,4 +1,4 @@
-name: FerrisRBE CI
+name: FerrisBuild CI
 
 on:
   push:
@@ -36,13 +36,14 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
       - id: ferris
-        uses: ferrisbuild/ferrisrbe/github/setup@v3.1.0
+        uses: ferrisbuild/ferrisbuild/github/setup@eabd5e32e283bc92999fd0291874963346a0d7d7
         with:
           tenant: gh-rules-vite
-          version: v3.1.0
-          sha256: 03e91ce65770af689a5d64fd5eadbc6349b4fa215965868be3a55e57f192891e
+          version: v4.0.0
+          sha256: f2f1786122c8442a0c742d3f6b7ee53c539ba610ed39164de7d416b6c8cdab6a
           bes: true
           remote-cache: true
+          remote-downloader: true
           remote-execution: false
       - name: Disable remote cache uploads on pull requests
         if: github.event_name == 'pull_request' && steps.ferris.outputs.enabled == 'true'
