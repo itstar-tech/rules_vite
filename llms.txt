@@ -14,6 +14,7 @@ Docs:
 - `rules_vite` does not vendor Vite or Vitest. Packages come from the consumer's `aspect_rules_js` `npm_translate_lock` (`pnpm-lock.yaml`).
 - Pass either `deps` (per-package links like `"//:node_modules/vite"`, slim sandbox) or `node_modules` (`"//:node_modules"`, whole linked tree), never both.
 - `vitest_test` requires `config` (for example `"vite.config.ts"` or `"vitest.config.ts"`) and always runs with `block-network`.
+- Every `vitest_test` also declares `<name>.watch`, tagged `manual`: `bazel run //pkg:unit_tests.watch` runs `vitest watch` against the real workspace with the test's config and node_modules. It is not CI mode, so a missing snapshot is written to the source tree.
 
 ## Minimal setup (Bzlmod)
 
@@ -85,6 +86,7 @@ Commands:
 ```bash
 bazel build //:web
 bazel test //:unit_tests
+bazel run //:unit_tests.watch -- src/lib/feature.test.js   # vitest watch on the workspace (not CI mode)
 bazel run //:unit_tests -- -u          # update Vitest snapshots in source tree
 bazel run //:web.dev                   # live Vite HMR dev server
 bazel run //:shadcn -- --help          # run npm CLI with cwd = BUILD_WORKSPACE_DIRECTORY
@@ -95,7 +97,7 @@ bazel run //:shadcn -- --help          # run npm CLI with cwd = BUILD_WORKSPACE_
 | Rule | Output / Mode | Required attrs | Key optional attrs |
 | --- | --- | --- | --- |
 | `vite_build` | `out_dir` TreeArtifact (`"dist"`), `block-network`, host-independent sourcemap paths | `name` | `srcs`, `config`, `out_dir`, `args`, `env`, `data`, `deps`, `node_modules`, `injected_srcs`, `inject_dir`, `inject_strip`, `vite`, `vite_entry` |
-| `vitest_test` | `bazel test` with JUnit `XML_OUTPUT_FILE`, `block-network`, `bazel coverage` (v8 + lcov) | `name`, `config` | `srcs`, `args`, `deps`, `node_modules`, `injected_srcs`, `inject_dir`, `inject_strip`, `vitest_entry`, `tags` |
+| `vitest_test` | `bazel test` with JUnit `XML_OUTPUT_FILE`, `block-network`, `bazel coverage` (v8 + lcov); also declares `<name>.watch` (`bazel run`, `vitest watch` on the workspace) | `name`, `config` | `srcs`, `args`, `deps`, `node_modules`, `injected_srcs`, `inject_dir`, `inject_strip`, `vitest_entry`, `tags` |
 | `vite_run` | `bazel run` dev server with native HMR and refcounted workspace symlinks | `name` | `args`, `env`, `deps`, `node_modules`, `inject_dir`, `shared_dir`, `shared_srcs`, `vite_entry` |
 | `node_cli` | `bazel run` native stub executing an npm package `bin` in workspace root | `name`, `package` | `entry` (`"auto"`), `cli_args`, `env`, `tags` |
 
@@ -186,8 +188,9 @@ For workspace-local shared sources (live HMR edits), pass `shared_dir = "libs/co
 - `pass either deps or node_modules, not both`: remove one of the two attributes.
 - `deps must include the vite/vitest link`: add `"//:node_modules/vite"` (or `":node_modules/vitest"`) to `deps`, or switch to `node_modules`.
 - `bazel test --test_arg=-u` fails for Vitest snapshots: run `bazel run //pkg:unit_tests -- -u` instead, commit `__snapshots__/`, and include them in `srcs`.
+- A test fails only under `<name>.watch`: the watcher is not CI mode, unlike `bazel test`: missing snapshots are written instead of failing. Run tests that assert CI semantics with `bazel test`, and review snapshots the watcher wrote before committing them.
 - `src ../... comes from another repository`: move external targets (like `@shadcn//:all_files`) from `srcs` to `injected_srcs` with `inject_dir` and `inject_strip`.
 - `multiple injected_srcs need inject_strip`: pass `inject_strip` matching the repo-relative directory prefix of the injected files.
-- `vite_run` refuses external `node_modules`/`deps`: link npm packages in the main repository with `npm_link_all_packages`.
+- `vite_run` and `<name>.watch` refuse external `node_modules`/`deps` (`this target links node_modules into the workspace`): link npm packages in the main repository with `npm_link_all_packages`. `vitest_test` itself accepts them.
 - Coverage with `bazel coverage`: add `@vitest/coverage-v8` to `package.json` and pass `--instrument_test_targets`.
 - Tailwind v4 misses classes from overlay components: add `@source` pointing at the real shared directory, not the gitignored `inject_dir` overlay.
