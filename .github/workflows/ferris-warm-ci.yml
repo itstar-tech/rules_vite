@@ -1,4 +1,4 @@
-name: FerrisRBE Warm CI
+name: FerrisBuild Warm CI
 
 on:
   push:
@@ -32,24 +32,22 @@ jobs:
           - { path: "example", subdir: "example", slug: "example", targets: "//...", tests: "true" }
     steps:
       - id: prepare
-        uses: ferrisbuild/ferrisrbe/github/prepare@1525a494c253fb4c4cbb79bb26f3ae174360b9b7 # v3.2.0
+        uses: ferrisbuild/ferrisbuild/github/prepare@eabd5e32e283bc92999fd0291874963346a0d7d7 # v4.0.0
         with:
           job-type: warm-${{ matrix.workspace.slug }}
           job-name: warm-${{ matrix.workspace.slug }}
           workspace-subdir: ${{ matrix.workspace.subdir }}
       - id: ferris
-        uses: ferrisbuild/ferrisrbe/github/setup@1525a494c253fb4c4cbb79bb26f3ae174360b9b7 # v3.2.0
+        uses: ferrisbuild/ferrisbuild/github/setup@eabd5e32e283bc92999fd0291874963346a0d7d7 # v4.0.0
         with:
           tenant: gh-rules-vite
-          version: v3.2.0
-          sha256: fdab23f2332d96b14d6b09d184f3d4567dfbbbf47da5dc971759fc88f5d40a59
+          version: v4.0.0
+          sha256: f2f1786122c8442a0c742d3f6b7ee53c539ba610ed39164de7d416b6c8cdab6a
           bes: true
           remote-cache: true
+          remote-downloader: true
           remote-execution: false
           job-name: warm-${{ matrix.workspace.slug }}
-      - name: Configure FerrisRBE timeout
-        if: steps.ferris.outputs.enabled == 'true'
-        run: echo "common --remote_timeout=15s" >> "${{ steps.ferris.outputs.bazelrc }}"
       - name: Build
         working-directory: ${{ matrix.workspace.path }}
         run: bazel --bazelrc="${{ github.workspace }}/.bazelrc.ferris" build --lockfile_mode=error -- ${{ matrix.workspace.targets }}
