@@ -1,0 +1,61 @@
+name: FerrisBuild Warm CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    if: github.ref == 'refs/heads/main'
+    name: warm (${{ matrix.workspace.slug }})
+    runs-on: ferris-oss-gh-rules-vite
+    environment: ferris-warm-main
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace:
+          - { path: ".", subdir: "", slug: "root", targets: "//private/... //docs/...", tests: "true" }
+          - { path: "e2e/vanilla", subdir: "e2e/vanilla", slug: "vanilla", targets: "//...", tests: "false" }
+          - { path: "e2e/react", subdir: "e2e/react", slug: "react", targets: "//...", tests: "true" }
+          - { path: "e2e/shadcn", subdir: "e2e/shadcn", slug: "shadcn", targets: "//...", tests: "true" }
+          - { path: "e2e/nested", subdir: "e2e/nested", slug: "nested", targets: "//...", tests: "true" }
+          - { path: "example", subdir: "example", slug: "example", targets: "//...", tests: "true" }
+    steps:
+      - id: prepare
+        uses: ferrisbuild/ferrisbuild/github/prepare@eabd5e32e283bc92999fd0291874963346a0d7d7 # v4.0.0
+        with:
+          job-type: warm-${{ matrix.workspace.slug }}
+          job-name: warm-${{ matrix.workspace.slug }}
+          workspace-subdir: ${{ matrix.workspace.subdir }}
+      - id: ferris
+        uses: ferrisbuild/ferrisbuild/github/setup@eabd5e32e283bc92999fd0291874963346a0d7d7 # v4.0.0
+        with:
+          tenant: gh-rules-vite
+          version: v4.0.0
+          sha256: f2f1786122c8442a0c742d3f6b7ee53c539ba610ed39164de7d416b6c8cdab6a
+          bes: true
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          job-name: warm-${{ matrix.workspace.slug }}
+      - name: Build
+        working-directory: ${{ matrix.workspace.path }}
+        run: bazel --bazelrc="${{ github.workspace }}/.bazelrc.ferris" build --lockfile_mode=error -- ${{ matrix.workspace.targets }}
+      - name: Test
+        if: matrix.workspace.tests == 'true'
+        working-directory: ${{ matrix.workspace.path }}
+        run: >-
+          bazel --bazelrc="${{ github.workspace }}/.bazelrc.ferris" test --lockfile_mode=error
+          --test_output=errors
+          --test_env=GITHUB_ACTIONS --test_env=RULES_VITE_ANNOTATION_PREFIX=${{ matrix.workspace.path }}
+          -- ${{ matrix.workspace.targets }}
