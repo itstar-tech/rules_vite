@@ -23,12 +23,12 @@ jobs:
       fail-fast: false
       matrix:
         workspace:
-          - { path: ".", slug: "root", targets: "//private/... //docs/...", tests: "true" }
-          - { path: "e2e/vanilla", slug: "vanilla", targets: "//...", tests: "false" }
-          - { path: "e2e/react", slug: "react", targets: "//...", tests: "true" }
-          - { path: "e2e/shadcn", slug: "shadcn", targets: "//...", tests: "true" }
-          - { path: "e2e/nested", slug: "nested", targets: "//...", tests: "true" }
-          - { path: "example", slug: "example", targets: "//...", tests: "true" }
+          - { path: ".", slug: "root", graph_workspace: "itstar_rules_vite", targets: "//private/... //docs/...", tests: "true" }
+          - { path: "e2e/vanilla", slug: "vanilla", graph_workspace: "itstar_rules_vite-vanilla", targets: "//...", tests: "false" }
+          - { path: "e2e/react", slug: "react", graph_workspace: "itstar_rules_vite-react", targets: "//...", tests: "true" }
+          - { path: "e2e/shadcn", slug: "shadcn", graph_workspace: "itstar_rules_vite-shadcn", targets: "//...", tests: "true" }
+          - { path: "e2e/nested", slug: "nested", graph_workspace: "itstar_rules_vite-nested", targets: "//...", tests: "true" }
+          - { path: "example", slug: "example", graph_workspace: "itstar_rules_vite-example", targets: "//...", tests: "true" }
     steps:
       - uses: actions/checkout@v6
       - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
@@ -36,11 +36,13 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
       - id: ferris
-        uses: ferrisbuild/ferrisbuild/github/setup@eabd5e32e283bc92999fd0291874963346a0d7d7
+        uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
         with:
           tenant: gh-rules-vite
-          version: v4.0.0
-          sha256: f2f1786122c8442a0c742d3f6b7ee53c539ba610ed39164de7d416b6c8cdab6a
+          version: v4.2.0
+          sha256: 95dc952d872ab8f913579fbdab60197ff68804614a7ec261bfaf27abef593ae1
+          job-name: ferris (${{ matrix.workspace.slug }})
+          workspace: ${{ matrix.workspace.graph_workspace }}
           bes: true
           remote-cache: true
           remote-downloader: true
@@ -59,3 +61,86 @@ jobs:
           --test_output=errors
           --test_env=GITHUB_ACTIONS --test_env=RULES_VITE_ANNOTATION_PREFIX=${{ matrix.workspace.path }}
           -- ${{ matrix.workspace.targets }}
+
+  graph:
+    name: ferris (graph)
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      - id: ferris_root
+        uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        with:
+          tenant: gh-rules-vite
+          version: v4.2.0
+          sha256: 95dc952d872ab8f913579fbdab60197ff68804614a7ec261bfaf27abef593ae1
+          bes: false
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          graph: true
+          workspace: itstar_rules_vite
+          dir: .
+      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        with:
+          tenant: gh-rules-vite
+          ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
+          bes: false
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          graph: true
+          workspace: itstar_rules_vite-vanilla
+          dir: e2e/vanilla
+      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        with:
+          tenant: gh-rules-vite
+          ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
+          bes: false
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          graph: true
+          workspace: itstar_rules_vite-react
+          dir: e2e/react
+      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        with:
+          tenant: gh-rules-vite
+          ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
+          bes: false
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          graph: true
+          workspace: itstar_rules_vite-shadcn
+          dir: e2e/shadcn
+      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        with:
+          tenant: gh-rules-vite
+          ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
+          bes: false
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          graph: true
+          workspace: itstar_rules_vite-nested
+          dir: e2e/nested
+      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        with:
+          tenant: gh-rules-vite
+          ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
+          bes: false
+          remote-cache: true
+          remote-downloader: true
+          remote-execution: false
+          graph: true
+          workspace: itstar_rules_vite-example
+          dir: example
