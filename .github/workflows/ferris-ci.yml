@@ -36,11 +36,11 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
       - id: ferris
-        uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
-          version: v4.2.0
-          sha256: 95dc952d872ab8f913579fbdab60197ff68804614a7ec261bfaf27abef593ae1
+          version: v4.2.1
+          sha256: 4f6aeb8389e6d6e940669dafae72ecd0ea9a6dc828962ea5f4c39c81b6923e29
           job-name: ferris (${{ matrix.workspace.slug }})
           workspace: ${{ matrix.workspace.graph_workspace }}
           bes: true
@@ -77,11 +77,11 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
       - id: ferris_root
-        uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+        uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
-          version: v4.2.0
-          sha256: 95dc952d872ab8f913579fbdab60197ff68804614a7ec261bfaf27abef593ae1
+          version: v4.2.1
+          sha256: 4f6aeb8389e6d6e940669dafae72ecd0ea9a6dc828962ea5f4c39c81b6923e29
           bes: false
           remote-cache: true
           remote-downloader: true
@@ -89,7 +89,7 @@ jobs:
           graph: true
           workspace: itstar_rules_vite
           dir: .
-      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+      - uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
           ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
@@ -100,7 +100,7 @@ jobs:
           graph: true
           workspace: itstar_rules_vite-vanilla
           dir: e2e/vanilla
-      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+      - uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
           ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
@@ -111,7 +111,7 @@ jobs:
           graph: true
           workspace: itstar_rules_vite-react
           dir: e2e/react
-      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+      - uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
           ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
@@ -122,7 +122,7 @@ jobs:
           graph: true
           workspace: itstar_rules_vite-shadcn
           dir: e2e/shadcn
-      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+      - uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
           ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
@@ -133,7 +133,7 @@ jobs:
           graph: true
           workspace: itstar_rules_vite-nested
           dir: e2e/nested
-      - uses: ferrisbuild/ferrisbuild/github/setup@dc60278c0a75ebdd07620f1f66904bf43538e322
+      - uses: ferrisbuild/ferrisbuild/github/setup@992c03fe7cc411aed20572114d9e086ff3358dcf
         with:
           tenant: gh-rules-vite
           ferris-cli: ${{ steps.ferris_root.outputs.ferris-cli }}
