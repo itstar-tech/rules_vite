@@ -1,0 +1,12 @@
+load("@itstar_rules_vite//:defs.bzl", "vitest_test")
+load("//private/tests:watch_test.bzl", "shared_config_watch_suite")
+
+vitest_test(
+    name = "shared_config_test",
+    srcs = ["main.js"],
+    config = "//private/tests/fixtures:vite.config.js",
+    node_modules = "//private/tests/fixtures:node_modules",
+    tags = ["manual"],
+)
+
+shared_config_watch_suite()

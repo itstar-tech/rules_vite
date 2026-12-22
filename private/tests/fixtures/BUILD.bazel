@@ -1,16 +1,31 @@
-load("@itstar_rules_vite//:defs.bzl", "vite_build")
+load("@itstar_rules_vite//:defs.bzl", "vite_build", "vite_run", "vitest_test")
 load("//private/tests:rule_validation_test.bzl", "rule_validation_test_suite")
+load("//private/tests:watch_test.bzl", "watch_test_suite")
 
-exports_files([
-    "index.html",
-    "main.js",
-    "vite.config.js",
-    "ui_button.tsx",
-])
+exports_files(
+    [
+        "index.html",
+        "main.js",
+        "vite.config.js",
+        "ui_button.tsx",
+    ],
+    visibility = ["//private/tests/fixtures/nested:__pkg__"],
+)
+
+filegroup(
+    name = "node_modules",
+    srcs = ["main.js"],
+    visibility = ["//private/tests/fixtures/nested:__pkg__"],
+)
 
 filegroup(
     name = "node_modules/vite",
     srcs = ["vite.config.js"],
+)
+
+filegroup(
+    name = "node_modules/vitest",
+    srcs = ["main.js"],
 )
 
 filegroup(
@@ -50,4 +65,39 @@ vite_build(
     deps = [":node_modules/vite"],
 )
 
+vitest_test(
+    name = "watched",
+    srcs = ["main.js"],
+    config = "vite.config.js",
+    node_modules = ":node_modules",
+    tags = ["manual"],
+)
+
+vitest_test(
+    name = "watched_deps",
+    srcs = ["main.js"],
+    config = "vite.config.js",
+    tags = ["manual"],
+    deps = [
+        ":node_modules/react",
+        ":node_modules/vitest",
+    ],
+)
+
+vitest_test(
+    name = "watched_without_vitest",
+    srcs = ["main.js"],
+    config = "vite.config.js",
+    tags = ["manual"],
+    deps = [":node_modules/react"],
+)
+
+vite_run(
+    name = "dev",
+    node_modules = ":node_modules",
+    tags = ["manual"],
+)
+
 rule_validation_test_suite()
+
+watch_test_suite()

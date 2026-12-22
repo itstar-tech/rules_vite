@@ -73,6 +73,7 @@ node_cli(
 - **`deps` vs `node_modules`:** Use `deps` with per-package links (`"//:node_modules/vite"`, `"//:node_modules/react"`, ...) for slim build/test sandboxes, OR `node_modules = "//:node_modules"` for the full linked tree. Never set both on the same target.
 - **Nested pnpm workspaces:** Call `npm_link_all_packages(name = "node_modules")` in the sub-package and pass `node_modules = ":node_modules"` (or `":node_modules/<pkg>"` in `deps`). Vite and Vitest entry points are derived automatically.
 - **Dev server (`vite_run`):** Run `bazel run //pkg:web.dev` directly. Do not wrap with `ibazel`; Vite watches real workspace files with native HMR. Add `node_modules` and `*.rules_vite` to `.gitignore`.
+- **Watch mode (`vitest_test`):** Every `vitest_test` also declares `<name>.watch`, tagged `manual`. Run `bazel run //pkg:unit_tests.watch -- src/lib/feature.test.js` directly, without `ibazel`; Vitest watches the real workspace with the test's config and node_modules. It is not CI mode: missing snapshots are written to the source tree, and tests that assert `CI` semantics fail there, so run those with `bazel test`.
 - **Shared components & shadcn:**
   - External files (such as `@shadcn//:all_files`) cannot go in `srcs`. Pass them in `injected_srcs` with `inject_dir` and `inject_strip` on `vite_build` and `vitest_test`, and in `shared_srcs` (or `shared_dir` for live workspace directories) on `vite_run`.
   - Lock shadcn components in `shadcn-lock.json` via `@itstar_rules_vite//experimental/shadcn:extensions.bzl` (`shadcn.components(name = "shadcn", lock = "//:shadcn-lock.json")`), using `urls` with a mirror first to guard against mutable upstream JSON at `ui.shadcn.com`.
@@ -81,6 +82,7 @@ node_cli(
 
 - **`verify_node_modules_ignored` fails:** Add `node_modules` to `.bazelignore`.
 - **Vitest snapshots fail:** Run `bazel run //pkg:unit_tests -- -u` (never `bazel test --test_arg=-u`), commit `__snapshots__/`, and include them in `srcs`.
+- **A test fails only under `<name>.watch`:** The watcher is not CI mode, unlike `bazel test`. Run tests that assert `CI` semantics with `bazel test`, and review snapshots the watcher wrote before committing them.
 - **`bazel coverage` produces no JS coverage:** Add `@vitest/coverage-v8` to `package.json`, regenerate `pnpm-lock.yaml`, and pass `--instrument_test_targets`.
 - **Tailwind v4 drops classes from injected components:** Add `@source` pointing to the real shared source directory, not the gitignored overlay path.
 - **GitHub Actions annotations:** Run `bazel test //... --test_env=GITHUB_ACTIONS --test_output=errors` (add `--test_env=RULES_VITE_ANNOTATION_PREFIX=<subdir>` if the Bazel workspace is nested).

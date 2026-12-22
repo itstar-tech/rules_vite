@@ -8,6 +8,7 @@ network access, and without host node_modules.
 """
 
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
+load("//private:run.bzl", "workspace_cli_run")
 load("//private/helpers:js_stub_binary.bzl", "js_stub_binary")
 load("//private/helpers:node.bzl", "consumer_short_path", "foreign_src_error", "package_entry_path", "runfiles_node_modules_spec", "staged_injected_files")
 
@@ -136,6 +137,25 @@ _vitest_test = rule(
     ],
 )
 
+def vitest_watch_tags(tags):
+    """The tags of the `<name>.watch` target of a test that carries `tags`.
+
+    The watcher asks more of its inputs than its test does (node_modules it
+    can link into the workspace, injected sources with a common directory),
+    so it must never fail a wildcard build of a test that is valid: it is
+    always `manual`.
+
+    Args:
+      tags: the tags given to the test.
+
+    Returns:
+      `tags` plus `manual`, without repetitions.
+    """
+    watch_tags = list(tags)
+    if "manual" not in watch_tags:
+        watch_tags.append("manual")
+    return watch_tags
+
 def vitest_test(
         name,
         srcs,
@@ -157,6 +177,11 @@ def vitest_test(
     staged tree. The standard test attributes (`env`, `size`, `data`,
     `args`) behave as for any bazel test target; `args` entries are
     appended by bazel test after the driver's own argv.
+
+    Also defines `<name>.watch`, tagged `manual`: `bazel run //pkg:<name>.watch`
+    runs `vitest watch` against the real workspace (node_modules and
+    injected_srcs linked in for its lifetime, like vite_run), re-running the
+    affected tests on every save. Wildcard builds and tests leave it out.
 
     Args:
         name: Test target name.
@@ -204,4 +229,20 @@ def vitest_test(
         tags = all_tags,
         visibility = visibility,
         **kwargs
+    )
+
+    workspace_cli_run(
+        name = name + ".watch",
+        cli_package = "vitest",
+        cli_entry = "vitest.mjs",
+        cli_args = ["watch"],
+        config = config,
+        vite_entry = vitest_entry,
+        node_modules = node_modules,
+        deps = deps,
+        inject_dir = inject_dir if injected_srcs else "",
+        shared_srcs = injected_srcs,
+        tags = vitest_watch_tags(tags),
+        testonly = kwargs.get("testonly", False),
+        visibility = visibility,
     )

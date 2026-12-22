@@ -11,7 +11,7 @@ a server restart; dependency changes require restarting the server.
 
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
 load("//private/helpers:js_stub_binary.bzl", "js_stub_binary")
-load("//private/helpers:node.bzl", "external_link_error", "overlay_root_error", "package_entry_path", "runfiles_node_modules_spec", "runfiles_tree_root")
+load("//private/helpers:node.bzl", "external_link_error", "overlay_root_error", "package_config_path", "package_entry_path", "runfiles_node_modules_spec", "runfiles_tree_root")
 
 def _vite_run_impl(ctx):
     node = ctx.toolchains["@rules_nodejs//nodejs:toolchain_type"].nodeinfo.node
@@ -42,11 +42,18 @@ def _vite_run_impl(ctx):
     vite_entry = ctx.workspace_name + "/" + ctx.attr.vite_entry if ctx.attr.vite_entry else package_entry_path(
         ctx.attr.node_modules.label if ctx.attr.node_modules else None,
         [dep.label for dep in ctx.attr.deps],
-        "vite",
-        "bin/vite.js",
+        ctx.attr.cli_package,
+        ctx.attr.cli_entry,
         ctx.workspace_name,
         ctx.label.name,
     )
+
+    config_args = []
+    if ctx.attr.config:
+        config_relative_path, error = package_config_path(ctx.file.config.short_path, ctx.label.package, ctx.label.name)
+        if error:
+            fail(error)
+        config_args = ["--config", config_relative_path]
 
     manifest_file = ctx.actions.declare_file(ctx.label.name + "_manifest.json")
     ctx.actions.write(manifest_file, json.encode({
@@ -61,6 +68,7 @@ def _vite_run_impl(ctx):
         node,
         ctx.file._driver,
         runfiles = [manifest_file],
+        embedded_args = ctx.attr.cli_args + config_args,
     )
 
     trees = ([ctx.attr.node_modules[DefaultInfo].files] if ctx.attr.node_modules else []) + [
@@ -83,12 +91,27 @@ def _vite_run_impl(ctx):
         RunEnvironmentInfo(environment = dict(ctx.attr.env)),
     ]
 
-_vite_run = rule(
-    implementation = _vite_run_impl,
-    attrs = {
+def _cli_run_attrs():
+    """The attributes of the rules that run an npm CLI against the workspace."""
+    return {
         "vite_entry": attr.string(
             doc = "The vite CLI entry script, workspace-relative inside runfiles. " +
                   "Empty derives it from node_modules (or the vite link in deps).",
+        ),
+        "cli_package": attr.string(
+            doc = "npm package whose CLI runs against the workspace.",
+            default = "vite",
+        ),
+        "cli_entry": attr.string(
+            doc = "The CLI script inside cli_package.",
+            default = "bin/vite.js",
+        ),
+        "cli_args": attr.string_list(
+            doc = "Arguments placed before the ones bazel run appends (e.g. a subcommand).",
+        ),
+        "config": attr.label(
+            doc = "Config file passed to the CLI as --config.",
+            allow_single_file = True,
         ),
         "node_modules": attr.label(
             doc = "The whole npm_link_all_packages tree; prefer deps.",
@@ -122,13 +145,28 @@ _vite_run = rule(
             default = Label("//private/tools:dev_driver.mjs"),
             allow_single_file = True,
         ),
-    },
+    }
+
+_CLI_RUN_TOOLCHAINS = [
+    launcher.finalizer_toolchain_type,
+    launcher.template_toolchain_type,
+    "@rules_nodejs//nodejs:toolchain_type",
+]
+
+_vite_run = rule(
+    implementation = _vite_run_impl,
+    attrs = _cli_run_attrs(),
     executable = True,
-    toolchains = [
-        launcher.finalizer_toolchain_type,
-        launcher.template_toolchain_type,
-        "@rules_nodejs//nodejs:toolchain_type",
-    ],
+    toolchains = _CLI_RUN_TOOLCHAINS,
+)
+
+workspace_cli_run = rule(
+    implementation = _vite_run_impl,
+    doc = "Runs an npm CLI against the real workspace tree, the way vite_run " +
+          "runs vite. vitest_test uses it for `<name>.watch`.",
+    attrs = _cli_run_attrs(),
+    executable = True,
+    toolchains = _CLI_RUN_TOOLCHAINS,
 )
 
 def vite_run(
